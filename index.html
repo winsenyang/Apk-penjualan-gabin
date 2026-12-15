@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<title>Stok & Penjualan</title>
+<meta name="claude:search" content="Aplikasi pencatat stok dan penjualan untuk toko atau usaha kecil. Tambah produk, catat penjualan yang otomatis mengurangi stok, tambah stok, dan lihat riwayat serta omzet hari ini. Tampilan bersih seperti buku kas digital; mirip aplikasi kasir atau inventori sederhana.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#000;--surface:#0F0F0F;--ink:#F2F2F2;--muted:#9A9A9A;--line:#2A2A2A;--accent:#46C2A8;--accent-ink:#06211B;--warn:#E8B64C;--warnbg:#3A2F14;--bad:#F08A80;--badbg:#3C1C19;--ok:#46C2A8;--okbg:#17352E;color-scheme:dark}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#000;--surface:#0F0F0F;--ink:#F2F2F2;--muted:#9A9A9A;--line:#2A2A2A;--accent:#46C2A8;--accent-ink:#06211B;--warn:#E8B64C;--warnbg:#3A2F14;--bad:#F08A80;--badbg:#3C1C19;--ok:#46C2A8;--okbg:#17352E;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#000;--surface:#0F0F0F;--ink:#F2F2F2;--muted:#9A9A9A;--line:#2A2A2A;--accent:#46C2A8;--accent-ink:#06211B;--warn:#E8B64C;--warnbg:#3A2F14;--bad:#F08A80;--badbg:#3C1C19;--ok:#46C2A8;--okbg:#17352E;color-scheme:dark}
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*,*::before,*::after{box-sizing:inherit}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 15px/1.5 "Plus Jakarta Sans",system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:720px;margin:0 auto;padding:20px 16px 48px}
+h1{font-size:26px;line-height:1.15;margin:0;font-weight:800;letter-spacing:-.02em}
+.date{color:var(--muted);margin:4px 0 18px}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:18px}
+.stat{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:12px}
+.stat span{display:block;color:var(--muted);font-size:12.5px}
+.stat b{display:block;font-size:19px;font-weight:800;margin-top:2px;overflow-wrap:anywhere}
+.stat.low b{color:var(--bad)}
+.tabs{display:flex;gap:4px;background:var(--line);padding:4px;border-radius:10px;margin-bottom:14px}
+.tabs button{flex:1;border:0;background:transparent;color:var(--muted);font:700 14px inherit;font-family:inherit;padding:9px;border-radius:7px;cursor:pointer}
+.tabs button[aria-selected="true"]{background:var(--surface);color:var(--ink)}
+.bar{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;gap:10px}
+.bar h2{font-size:16px;margin:0}
+button{font-family:inherit}
+.btn{border:0;border-radius:8px;padding:9px 14px;font:700 14px inherit;font-family:inherit;cursor:pointer;background:var(--accent);color:var(--accent-ink)}
+.btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+.btn.danger{background:var(--bad);color:#fff;border-color:var(--bad)}
+.btn.sm{padding:6px 10px;font-size:13px}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+ul{list-style:none;margin:0;padding:0;background:var(--surface);border:1px solid var(--line);border-radius:10px}
+li{padding:12px 14px;border-bottom:1px solid var(--line)}
+li:last-child{border-bottom:0}
+.top{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+.top b{font-weight:700;overflow-wrap:anywhere}
+.meta{display:flex;gap:16px;color:var(--muted);font-size:13.5px;margin-top:2px;flex-wrap:wrap}
+.tag{font-size:12.5px;font-weight:700;padding:2px 9px;border-radius:99px;white-space:nowrap}
+.tag.ok{background:var(--okbg);color:var(--ok)}.tag.warn{background:var(--warnbg);color:var(--warn)}.tag.bad{background:var(--badbg);color:var(--bad)}
+.acts{display:flex;gap:6px;margin-top:10px;flex-wrap:wrap}
+.empty{padding:28px 16px;text-align:center;color:var(--muted)}
+.empty p{margin:0 0 12px}
+.note{color:var(--muted);font-size:12.5px;margin-top:16px}
+#sheet{position:fixed;inset:0;background:rgba(8,20,17,.55);display:flex;align-items:flex-end;justify-content:center;z-index:20}
+#sheet[hidden]{display:none}
+.panel{background:var(--surface);width:100%;max-width:520px;border-radius:16px 16px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom,0px));max-height:90%;overflow:auto}
+.panel h3{margin:0 0 12px;font-size:18px}
+label{display:block;font-weight:700;font-size:13.5px;margin:10px 0 4px}
+input,select{width:100%;font:inherit;font-size:16px;padding:10px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+.hint{color:var(--muted);font-size:12.5px;margin-top:3px}
+.total{margin-top:12px;font-weight:800;font-size:17px}
+.err{color:var(--bad);font-size:13.5px;min-height:20px;margin-top:8px}
+.fa{display:flex;gap:8px;margin-top:6px}
+.fa .btn{flex:1;padding:12px}
+.rng{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px}.rng select,.rng input{width:auto}.rng label{margin:0;display:flex;align-items:center;gap:6px;font-weight:500}
+@media (max-width:420px){.stat b{font-size:16px}}
+</style>
+</head>
+<body>
+<main>
+  <h1>Stok & Penjualan</h1>
+  <p class="date" id="date"></p>
+  <div class="rng" id="rng"></div>
+  <div class="stats" id="stats"></div>
+  <div class="tabs" role="tablist">
+    <button role="tab" data-tab="stok" id="t-stok">Stok barang</button>
+    <button role="tab" data-tab="jual" id="t-jual">Penjualan</button>
+  </div>
+  <div id="view"></div>
+  <p class="note">Data tersimpan di browser perangkat ini saja.</p>
+</main>
+<div id="sheet" hidden></div>
+<script>
+const KEY='stok-penjualan-v1';
+let db={products:[],sales:[]};
+try{const r=localStorage.getItem(KEY);if(r){const d=JSON.parse(r);if(d&&Array.isArray(d.products)&&Array.isArray(d.sales))db=d;}}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(db));}catch(e){}};
+const rp=n=>new Intl.NumberFormat('id-ID',{style:'currency',currency:'IDR',maximumFractionDigits:0}).format(n||0);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const $=id=>document.getElementById(id);
+let tab='stok',sheet=null,armed=null,per='hari',from='',to='';
+function range(){const sod=d=>{d=new Date(d);d.setHours(0,0,0,0);return d.getTime();};const t0=sod(Date.now()),D=864e5;if(per==='hari')return[t0,t0+D-1];if(per==='7')return[t0-6*D,t0+D-1];if(per==='30')return[t0-29*D,t0+D-1];if(per==='semua')return[0,Infinity];return[from?sod(from+'T00:00'):0,to?sod(to+'T00:00')+D-1:Infinity];}
+const prod=id=>db.products.find(p=>p.id===id);
+const status=p=>p.stock<=0?['Habis','bad']:p.stock<=p.min?['Menipis','warn']:['Aman','ok'];
+const isToday=ts=>new Date(ts).toDateString()===new Date().toDateString();
+
+function render(){
+  $('date').textContent=new Date().toLocaleDateString('id-ID',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+  const [r0,r1]=range();const today=db.sales.filter(s=>s.ts>=r0&&s.ts<=r1);const laba=today.reduce((a,s)=>a+s.qty*(s.price-(s.cost||0)),0);const pl={hari:'hari ini','7':'7 hari','30':'30 hari',semua:'total',atur:'periode'}[per];
+  const omzet=today.reduce((a,s)=>a+s.qty*s.price,0);
+  const qty=today.reduce((a,s)=>a+s.qty,0);
+  const low=db.products.filter(p=>p.stock<=p.min).length;
+  $('stats').innerHTML=`<div class="stat"><span>Omzet ${pl}</span><b>${rp(omzet)}</b></div><div class="stat"><span>Laba ${pl}</span><b>${rp(laba)}</b></div><div class="stat"><span>Barang terjual</span><b>${qty}</b></div><div class="stat${low?' low':''}"><span>Perlu restock</span><b>${low}</b></div>`;
+  $('rng').innerHTML='<select id="per" aria-label="Periode"><option value="hari">Hari ini</option><option value="7">7 hari terakhir</option><option value="30">30 hari terakhir</option><option value="semua">Semua waktu</option><option value="atur">Pilih tanggal</option></select>'+(per==='atur'?'<label>Dari <input type="date" id="df" value="'+from+'"></label><label>Sampai <input type="date" id="dt" value="'+to+'"></label>':'');$('per').value=per;
+  document.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.tab===tab));
+  $('view').innerHTML=tab==='stok'?viewStok():viewJual();
+}
+
+function viewStok(){
+  let h=`<div class="bar"><h2>${db.products.length} produk, nilai stok ${rp(db.products.reduce((a,p)=>a+p.stock*(p.cost||0),0))}</h2><button class="btn" data-a="add">Tambah produk</button></div>`;
+  if(!db.products.length)return h+`<div class="empty ul-like"><p>Belum ada produk. Tambahkan produk pertama untuk mulai mencatat stok.</p></div>`;
+  h+='<ul>';
+  for(const p of db.products){
+    const [lbl,cls]=status(p);
+    h+=`<li><div class="top"><b>${esc(p.name)}</b><span class="tag ${cls}">${lbl}</span></div>
+    <div class="meta"><span>Jual ${rp(p.price)}</span><span>Modal ${rp(p.cost)}</span><span>Stok ${p.stock}</span></div>
+    <div class="acts">
+      <button class="btn sm" data-a="sell" data-id="${p.id}"${p.stock<=0?' disabled style="opacity:.5"':''}>Jual</button>
+      <button class="btn sm ghost" data-a="restock" data-id="${p.id}">Tambah stok</button>
+      <button class="btn sm ghost" data-a="edit" data-id="${p.id}">Ubah</button>
+      <button class="btn sm ghost${armed==='d'+p.id?' danger':''}" data-a="del" data-id="${p.id}">${armed==='d'+p.id?'Yakin hapus?':'Hapus'}</button>
+    </div></li>`;
+  }
+  return h+'</ul>';
+}
+
+function viewJual(){
+  let h=`<div class="bar"><h2>Riwayat penjualan</h2><button class="btn" data-a="sell">Catat penjualan</button></div>`;
+  const [a0,a1]=range();const L=db.sales.filter(s=>s.ts>=a0&&s.ts<=a1).sort((a,b)=>b.ts-a.ts);if(!L.length)return h+`<div class="empty"><p>${db.sales.length?'Tidak ada penjualan pada periode ini.':'Belum ada penjualan. Catat penjualan pertama; stok akan berkurang otomatis.'}</p></div>`;
+  h+='<ul>';
+  for(const s of L){
+    const t=new Date(s.ts).toLocaleString('id-ID',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
+    h+=`<li><div class="top"><b>${esc(s.name)}</b><b>${rp(s.qty*s.price)}</b></div>
+    <div class="meta"><span>${s.qty} × ${rp(s.price)}</span><span>Laba ${rp(s.qty*(s.price-(s.cost||0)))}</span><span>${t}</span></div>
+    <div class="acts"><button class="btn sm ghost${armed==='s'+s.id?' danger':''}" data-a="undo" data-id="${s.id}">${armed==='s'+s.id?'Yakin batalkan?':'Batalkan'}</button></div></li>`;
+  }
+  return h+'</ul>';
+}
+
+function openSheet(s){sheet=s;const el=$('sheet');el.hidden=false;
+  let h='<div class="panel"><form id="f" novalidate>';
+  if(s.t==='product'){
+    const p=s.id?prod(s.id):null;
+    h+=`<h3>${p?'Ubah produk':'Tambah produk'}</h3>
+    <label for="n">Nama produk</label><input id="n" value="${p?esc(p.name):''}" maxlength="60" autocomplete="off">
+    <label for="cs">Harga modal / HPP per barang (Rp)</label><input id="cs" type="number" inputmode="numeric" min="0" value="${p?p.cost||0:''}">
+    <label for="pr">Harga jual (Rp)</label><input id="pr" type="number" inputmode="numeric" min="0" value="${p?p.price:''}">
+    <label for="st">Stok saat ini</label><input id="st" type="number" inputmode="numeric" min="0" value="${p?p.stock:''}">
+    <label for="mn">Batas stok menipis</label><input id="mn" type="number" inputmode="numeric" min="0" value="${p?p.min:5}">
+    <div class="hint">Produk ditandai Menipis saat stok sama dengan atau di bawah angka ini.</div>`;
+  }else if(s.t==='sale'){
+    const opts=db.products.filter(p=>p.stock>0);
+    if(!opts.length){h+=`<h3>Catat penjualan</h3><p>Belum ada produk dengan stok tersedia. Tambah produk atau stok lebih dulu.</p><div class="fa"><button type="button" class="btn ghost" data-a="close">Tutup</button></div></form></div>`;el.innerHTML=h;return;}
+    h+=`<h3>Catat penjualan</h3>
+    <label for="sp">Produk</label><select id="sp">${opts.map(p=>`<option value="${p.id}"${p.id===s.id?' selected':''}>${esc(p.name)} (stok ${p.stock})</option>`).join('')}</select>
+    <label for="q">Jumlah terjual</label><input id="q" type="number" inputmode="numeric" min="1" value="1">
+    <label for="sd">Tanggal penjualan</label><input id="sd" type="date" value="${new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10)}">
+    <div class="total" id="tot"></div>`;
+  }else{
+    const p=prod(s.id);
+    h+=`<h3>Tambah stok</h3><p style="margin:0">${esc(p.name)}, stok sekarang ${p.stock}</p>
+    <label for="q">Jumlah masuk</label><input id="q" type="number" inputmode="numeric" min="1" value="1">`;
+  }
+  h+=`<div class="err" id="err" role="alert"></div><div class="fa"><button type="button" class="btn ghost" data-a="close">Batal</button><button class="btn" type="submit">Simpan</button></div></form></div>`;
+  el.innerHTML=h;
+  calc();
+  const f=el.querySelector('input,select');if(f)f.focus();
+}
+function closeSheet(){sheet=null;$('sheet').hidden=true;$('sheet').innerHTML='';}
+function calc(){const t=$('tot');if(!t)return;const p=prod($('sp').value),q=parseInt($('q').value)||0;t.textContent=p?'Total '+rp(p.price*q):'';}
+const num=id=>{const v=parseInt($(id).value);return isNaN(v)?NaN:v;};
+
+document.addEventListener('submit',e=>{
+  e.preventDefault();if(!sheet)return;
+  const err=m=>{$('err').textContent=m;};
+  if(sheet.t==='product'){
+    const name=$('n').value.trim(),cost=num('cs'),price=num('pr'),stock=num('st'),min=num('mn');
+    if(!name)return err('Isi nama produk.');
+    if(isNaN(cost)||cost<0)return err('Isi harga modal dengan angka 0 atau lebih.');
+    if(isNaN(price)||price<0)return err('Isi harga jual dengan angka 0 atau lebih.');
+    if(isNaN(stock)||stock<0)return err('Isi stok dengan angka 0 atau lebih.');
+    if(isNaN(min)||min<0)return err('Isi batas stok menipis dengan angka 0 atau lebih.');
+    if(sheet.id){Object.assign(prod(sheet.id),{name,cost,price,stock,min});}
+    else db.products.push({id:uid(),name,cost,price,stock,min});
+  }else if(sheet.t==='sale'){
+    const p=prod($('sp').value),q=num('q');
+    if(!p)return err('Pilih produk.');
+    if(isNaN(q)||q<1)return err('Jumlah minimal 1.');
+    if(q>p.stock)return err('Stok '+p.name+' hanya tersisa '+p.stock+'.');
+    const sd=$('sd').value,ts=sd?new Date(sd+'T'+new Date().toTimeString().slice(0,8)).getTime():Date.now();
+    p.stock-=q;db.sales.push({id:uid(),pid:p.id,name:p.name,qty:q,price:p.price,cost:p.cost||0,ts});
+    tab='jual';
+  }else{
+    const q=num('q');if(isNaN(q)||q<1)return err('Jumlah minimal 1.');
+    prod(sheet.id).stock+=q;
+  }
+  save();closeSheet();armed=null;render();
+});
+document.addEventListener('input',e=>{if(e.target.id==='q'||e.target.id==='sp')calc();});
+document.addEventListener('change',e=>{const i=e.target.id;if(i==='per'){per=e.target.value;render();}else if(i==='df'){from=e.target.value;render();}else if(i==='dt'){to=e.target.value;render();}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&sheet)closeSheet();});
+document.addEventListener('click',e=>{
+  if(e.target.id==='sheet'){closeSheet();return;}
+  const b=e.target.closest('[data-a],[data-tab]');if(!b){if(armed){armed=null;render();}return;}
+  if(b.dataset.tab){tab=b.dataset.tab;armed=null;render();return;}
+  const a=b.dataset.a,id=b.dataset.id;
+  if(a==='close')closeSheet();
+  else if(a==='add')openSheet({t:'product'});
+  else if(a==='edit')openSheet({t:'product',id});
+  else if(a==='sell')openSheet({t:'sale',id});
+  else if(a==='restock')openSheet({t:'restock',id});
+  else if(a==='del'){
+    if(armed==='d'+id){db.products=db.products.filter(p=>p.id!==id);armed=null;save();}else armed='d'+id;
+    render();
+  }else if(a==='undo'){
+    if(armed==='s'+id){const s=db.sales.find(x=>x.id===id),p=s&&prod(s.pid);if(p)p.stock+=s.qty;db.sales=db.sales.filter(x=>x.id!==id);armed=null;save();}else armed='s'+id;
+    render();
+  }
+});
+render();
+</script>
+</body>
+</html>
